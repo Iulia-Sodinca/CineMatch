@@ -1,0 +1,1 @@
+Before public deployment, place an approved TMDB logo here as `tmdb_logo.png` from https://www.themoviedb.org/about/logos-attribution. Do not use unofficial artwork. No logo is supplied in this release.

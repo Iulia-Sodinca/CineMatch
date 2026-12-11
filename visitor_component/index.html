@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><style>
+body{font:14px system-ui,sans-serif;margin:0;color:#ddd}button{font:inherit;color:inherit;background:transparent;border:1px solid #87909b;border-radius:8px;padding:7px 12px;cursor:pointer}button:focus-visible{outline:2px solid #e2a94b}p{margin:2px 0 7px;line-height:1.35} #status{font-size:12px;opacity:.85}
+</style></head><body><p id="status" role="status">Anonymous feedback is optional.</p><button id="choice" type="button">Enable anonymous feedback</button>
+<script>
+'use strict';
+const KEY='cinematch.public.browser.identity.1';
+const button=document.getElementById('choice'), status=document.getElementById('status');
+let id=null, available=true, previous, initialized=false;
+const uuidPattern=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function send(type,extra={}){window.parent.postMessage({isStreamlitMessage:true,type,...extra},'*');}
+function read(){try{const x=localStorage.getItem(KEY);id=uuidPattern.test(x||'')?x:null;available=true;}catch(e){available=false;id=null;}}
+function uuid(){if(crypto.randomUUID)return crypto.randomUUID();const a=crypto.getRandomValues(new Uint8Array(16));a[6]=(a[6]&15)|64;a[8]=(a[8]&63)|128;const x=Array.from(a,n=>n.toString(16).padStart(2,'0')).join('');return x.slice(0,8)+'-'+x.slice(8,12)+'-'+x.slice(12,16)+'-'+x.slice(16,20)+'-'+x.slice(20);}
+function render(){button.disabled=!available;button.textContent=id?'Stop sharing statistics':'Enable anonymous feedback';status.textContent=!available?'Browser storage unavailable. You can still use CineMatch.':id?'Anonymous feedback enabled for this browser.':'Optional: help improve CineMatch and submit ratings.';send('streamlit:setFrameHeight',{height:document.body.scrollHeight+6});}
+function publish(){const data={visitor_id:id,enabled:!!id,available};const json=JSON.stringify(data);if(json!==previous){previous=json;send('streamlit:setComponentValue',{value:data,dataType:'json'});}}
+button.addEventListener('click',()=>{try{read();if(!available)return;if(id){localStorage.removeItem(KEY);id=null;}else{id=uuid();localStorage.setItem(KEY,id);if(localStorage.getItem(KEY)!==id)throw Error('storage');}}catch(e){id=null;available=false;}render();publish();});
+window.addEventListener('storage',e=>{if(e.key===KEY||e.key===null){read();render();publish();}});
+window.addEventListener('message',e=>{if(e.source!==window.parent||e.data?.type!=='streamlit:render')return;const theme=e.data.theme;if(theme?.textColor)document.body.style.color=theme.textColor;read();render();initialized=true;publish();});
+window.addEventListener('resize',()=>send('streamlit:setFrameHeight',{height:document.body.scrollHeight+6}));
+send('streamlit:componentReady',{apiVersion:1});
+</script></body></html>
